@@ -1,0 +1,82 @@
+/* temporizador-con-anillo.css */
+
+.temporizador-con-anillo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px; /* Aumenta el padding para dar más espacio alrededor */
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background-color: #fff;
+  /* Opcional: puedes darle un ancho mínimo si deseas */
+  /* min-width: 300px; */
+}
+
+.anillo-container {
+  position: relative;
+  /* Ajusta width y height para que sean al menos el tamaño del SVG (240px) */
+  width: 240px; /* O un poco más, por ejemplo 250px si quieres más "aire" */
+  height: 240px; /* O un poco más, por ejemplo 250px */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Si deseas, puedes añadir un borde o fondo para ver el tamaño de este div */
+  /* border: 1px dashed red; */
+}
+
+.anillo {
+  transform: rotate(-90deg); /* Asegura que el punto de inicio es arriba */
+  /* El width y height de este SVG ya se manejan por las props en React */
+}
+
+.anillo circle {
+  transition: stroke-dashoffset 0.9s linear;
+}
+
+.tiempo-central {
+  position: absolute;
+  /* El font-size se maneja directamente en el JSX ahora: style={{ fontSize: '4em' }} */
+  font-weight: bold;
+  color: #333;
+}
+
+.temporizador-con-anillo button {
+  padding: 12px 20px; /* Aumenta el padding de los botones */
+  font-size: 1.1em; /* Aumenta el tamaño de la fuente de los botones */
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  background-color: #007bff;
+  color: white;
+  transition: background-color 0.2s;
+}
+
+.temporizador-con-anillo button:hover {
+  background-color: #0056b3;
+}
+
+.rutina-finalizada {
+  text-align: center;
+  padding: 30px; /* Ajusta el padding */
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background-color: #f9f9f9;
+}
+
+.rutina-finalizada button {
+    margin-top: 25px; /* Ajusta el margen superior */
+    padding: 12px 25px; /* Ajusta el padding */
+    font-size: 1.1em; /* Ajusta el tamaño de la fuente */
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.rutina-finalizada button:hover {
+    background-color: #218838;
+}
