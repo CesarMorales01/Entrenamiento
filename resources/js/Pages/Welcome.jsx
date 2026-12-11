@@ -1,7 +1,7 @@
 import { Head } from "@inertiajs/react";
 import "../../css/general.css";
 import boy from "../../../public/Images/boy.jpg";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Rutinas from "./Rutinas/Rutinas";
 import Ejercicios from "./Ejercicios/Ejercicios";
 import Swal from "sweetalert2";
@@ -11,7 +11,7 @@ import axios from "axios";
 import DialogoLoading from "./Components/DialogoLoading";
 import DialogoNuevaRutina from "./Rutinas/DialogoNuevaRutina";
 import DialogoNuevoEjercicio from "./Ejercicios/DialogoNuevoEjercicio";
-import { ErrorOutline } from "@mui/icons-material";
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 
 export default function Welcome(params) {
     const [ventana, setVentana] = useState("Planes");
@@ -42,6 +42,48 @@ export default function Welcome(params) {
         plan: "",
         rutina: "",
     });
+
+    const TIEMPO_ESPERA_MS = 8 * 60 * 1000;
+    const timerRef = useRef(null);
+    const alertaActivaRef = useRef(false);
+
+    const iniciarConteo = useCallback(() => {
+        if (timerRef.current) {
+            clearTimeout(timerRef.current);
+        }
+        timerRef.current = setTimeout(() => {
+            if (alertaActivaRef.current) return;
+            alertaActivaRef.current = true;
+
+            Swal.fire({
+                title: "Aviso de pantalla",
+                text: "La pantalla se va a apagar, presiona el botón para continuar.",
+                icon: "warning",
+                confirmButtonText: "Presionar botón",
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+            }).then((result) => {
+                alertaActivaRef.current = false;
+
+                if (result.isConfirmed) {
+                    // Reinicia el conteo de 20 segundos al presionar el botón
+                    iniciarConteo();
+                }
+            });
+        }, TIEMPO_ESPERA_MS);
+    }, []);
+
+     useEffect(() => {
+        iniciarConteo();
+        return () => {
+            if (timerRef.current) {
+                clearTimeout(timerRef.current);
+            }
+            if (alertaActivaRef.current) {
+                Swal.close();
+            }
+        };
+    }, [iniciarConteo]);
 
     window.addEventListener("popstate", function (event) {
         history.pushState(null, "", location.href);
@@ -121,7 +163,7 @@ export default function Welcome(params) {
             mostrarAlert(
                 "¡Ingresa duración para el ejercicio!",
                 "warning",
-                2000
+                2000,
             );
         }
         return validado;
@@ -153,7 +195,7 @@ export default function Welcome(params) {
                     mostrarAlert("¡Ejercicio modificado!", "success", 500);
                     setPlanes(response.data);
                     //Actualizar contenido rutinas
-                     actualizarVistaRutinas(ejercicio.plan, response.data);
+                    actualizarVistaRutinas(ejercicio.plan, response.data);
                     //Actualizar vista ejercicios
                     let rutinaSelected = null;
                     response.data.forEach((element) => {
@@ -167,7 +209,7 @@ export default function Welcome(params) {
                         }
                     });
                     setEjercicios(
-                        procesarSeleccionarEjercicios(rutinaSelected)
+                        procesarSeleccionarEjercicios(rutinaSelected),
                     );
                     setEjercicio({
                         ...ejercicio,
@@ -220,11 +262,11 @@ export default function Welcome(params) {
                     mostrarAlert(
                         "¡Nuevo ejercicio registrado!",
                         "success",
-                        500
+                        500,
                     );
                     setPlanes(response.data);
                     //Actualizar contenido rutinas
-                     actualizarVistaRutinas(ejercicio.plan, response.data);
+                    actualizarVistaRutinas(ejercicio.plan, response.data);
                     //Actualizar vista ejercicios
                     let rutinaSelected = null;
                     response.data.forEach((element) => {
@@ -238,7 +280,7 @@ export default function Welcome(params) {
                         }
                     });
                     setEjercicios(
-                        procesarSeleccionarEjercicios(rutinaSelected)
+                        procesarSeleccionarEjercicios(rutinaSelected),
                     );
                     setEjercicio({
                         ...ejercicio,
@@ -276,7 +318,7 @@ export default function Welcome(params) {
                     mostrarAlert("¡Ejercicio eliminado!", "success", 500);
                     setPlanes(response.data);
                     //Actualizar contenido rutinas
-                     actualizarVistaRutinas(ejercicio.plan, response.data);
+                    actualizarVistaRutinas(ejercicio.plan, response.data);
                     //Actualizar vista ejercicios
                     let rutinaSelected = null;
                     response.data.forEach((element) => {
@@ -290,7 +332,7 @@ export default function Welcome(params) {
                         }
                     });
                     setEjercicios(
-                        procesarSeleccionarEjercicios(rutinaSelected)
+                        procesarSeleccionarEjercicios(rutinaSelected),
                     );
                 } else {
                     mostrarAlert(response, "error", 2000);
@@ -513,7 +555,7 @@ export default function Welcome(params) {
                     setPlanes(response.data.planes);
                     actualizarVistaRutinas(
                         rutina.cod_plan,
-                        response.data.planes
+                        response.data.planes,
                     );
                 } else {
                     mostrarAlert(response.data.check, "error", 2000);
@@ -584,7 +626,6 @@ export default function Welcome(params) {
     function procesarSeleccionarEjercicios(rutina) {
         const ejers = [];
         rutina.ejercicios.forEach((element) => {
-           
             const duracionEjercicio =
                 parseInt(element.dura_mins) * 60 + parseInt(element.dura_segs);
             const duracionDescanso =
@@ -593,13 +634,13 @@ export default function Welcome(params) {
             const originalObject = element;
             const ejercicio = { ...originalObject };
             ejercicio.duracion = duracionEjercicio;
-            ejercicio.check_descanso=ejercicio.descanso
+            ejercicio.check_descanso = ejercicio.descanso;
             ejercicio.descanso = duracionDescanso;
             ejers.push(ejercicio);
         });
         return ejers;
     }
- 
+
     function abrirDialogoEditarEjercicio(ejer) {
         setEjercicio(ejer);
         document.getElementById("btnDialogoNuevoEjercicio").click();
@@ -656,7 +697,7 @@ export default function Welcome(params) {
                     mostrarAlert(
                         "¡Plan marcado como favorito!",
                         "success",
-                        500
+                        500,
                     );
                 } else {
                     mostrarAlert("¡El plan ya no es favorito!", "success", 500);
@@ -686,207 +727,213 @@ export default function Welcome(params) {
     return (
         <>
             <Head title="Planes" />
-            <div
-                style={{
-                    display: ventana == "Planes" ? "" : "none",
-                    marginTop: "0.8em",
-                }}
-                className="container"
-            >
-                <h1
-                    style={{ fontSize: "1.4em", padding: "0.5em" }}
-                    className="titulo rounded"
+            <AuthenticatedLayout>
+                <div
+                    style={{
+                        display: ventana == "Planes" ? "" : "none",
+                        marginTop: "0.8em",
+                    }}
+                    className="container"
                 >
-                    Planes de entrenamiento
-                </h1>
-                <div className="row">
-                    {planes.map((item, index) => {
-                        return (
-                            <div
-                                style={{
-                                    marginTop:
-                                        window.screen.width >= 600
-                                            ? "1em"
-                                            : "0.5em",
-                                    cursor: "pointer",
-                                }}
-                                key={index}
-                                className="col-6 rounded"
-                            >
+                    <h1
+                        style={{ fontSize: "1.4em", padding: "0.5em" }}
+                        className="titulo rounded"
+                    >
+                        Planes de entrenamiento
+                    </h1>
+                    <div className="row">
+                        {planes.map((item, index) => {
+                            return (
                                 <div
-                                    onTouchEnd={() => desactivarHover(index)}
-                                    onTouchStart={() => activarHover(index)}
-                                    className="card border border card-flyer pointer"
-                                    id={index + "divCategorias"}
                                     style={{
-                                        padding: "0.5em",
-                                        position: "relative",
+                                        marginTop:
+                                            window.screen.width >= 600
+                                                ? "1em"
+                                                : "0.5em",
+                                        cursor: "pointer",
                                     }}
+                                    key={index}
+                                    className="col-6 rounded"
                                 >
-                                    <svg
-                                        onClick={() =>
-                                            abrirDialogoEditarPlan(item)
+                                    <div
+                                        onTouchEnd={() =>
+                                            desactivarHover(index)
                                         }
+                                        onTouchStart={() => activarHover(index)}
+                                        className="card border border card-flyer pointer"
+                                        id={index + "divCategorias"}
                                         style={{
-                                            position: "absolute",
-                                            top: "10px",
-                                            left: "10px",
+                                            padding: "0.5em",
+                                            position: "relative",
                                         }}
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        width="20"
-                                        height="20"
-                                        fill="#79ad80"
-                                        className="bi bi-pencil-square"
-                                        viewBox="0 0 16 16"
                                     >
-                                        <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z" />
-                                        <path
-                                            fillRule="evenodd"
-                                            d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"
-                                        />
-                                    </svg>
-
-                                    {item.favorito ? (
                                         <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="16"
-                                            height="16"
-                                            fill="red"
-                                            className="bi bi-heart-fill"
-                                            viewBox="0 0 16 16"
                                             onClick={() =>
-                                                fetchPlanFavorito(item)
+                                                abrirDialogoEditarPlan(item)
                                             }
                                             style={{
                                                 position: "absolute",
                                                 top: "10px",
-                                                right: "10px",
+                                                left: "10px",
                                             }}
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            width="20"
+                                            height="20"
+                                            fill="#79ad80"
+                                            className="bi bi-pencil-square"
+                                            viewBox="0 0 16 16"
                                         >
+                                            <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z" />
                                             <path
                                                 fillRule="evenodd"
-                                                d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"
+                                                d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"
                                             />
                                         </svg>
-                                    ) : (
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="16"
-                                            height="16"
-                                            fill="currentColor"
-                                            className="bi bi-heart"
-                                            viewBox="0 0 16 16"
-                                            style={{
-                                                position: "absolute",
-                                                top: "10px",
-                                                right: "10px",
-                                            }}
-                                            onClick={() =>
-                                                fetchPlanFavorito(item)
-                                            }
-                                        >
-                                            <path d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15" />
-                                        </svg>
-                                    )}
 
-                                    <img
-                                        style={{
-                                            padding: "0.2em",
-                                            maxWidth: "50%",
-                                            height: "auto",
-                                        }}
-                                        className="centerImg card-img-top img-fluid rounded"
-                                        src={boy}
-                                        alt="productos"
-                                        onClick={() => goRutinas(item)}
-                                    />
-                                    <h1
-                                        style={{
-                                            marginTop: "0.2em",
-                                            fontSize: "1.4em",
-                                            textAlign: "center",
-                                            color: "black",
-                                        }}
-                                        className="card-title superTitulo"
-                                        onClick={() => goRutinas(item)}
-                                    >
-                                        {item.plan}
-                                    </h1>
+                                        {item.favorito ? (
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                width="16"
+                                                height="16"
+                                                fill="red"
+                                                className="bi bi-heart-fill"
+                                                viewBox="0 0 16 16"
+                                                onClick={() =>
+                                                    fetchPlanFavorito(item)
+                                                }
+                                                style={{
+                                                    position: "absolute",
+                                                    top: "10px",
+                                                    right: "10px",
+                                                }}
+                                            >
+                                                <path
+                                                    fillRule="evenodd"
+                                                    d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"
+                                                />
+                                            </svg>
+                                        ) : (
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                width="16"
+                                                height="16"
+                                                fill="currentColor"
+                                                className="bi bi-heart"
+                                                viewBox="0 0 16 16"
+                                                style={{
+                                                    position: "absolute",
+                                                    top: "10px",
+                                                    right: "10px",
+                                                }}
+                                                onClick={() =>
+                                                    fetchPlanFavorito(item)
+                                                }
+                                            >
+                                                <path d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15" />
+                                            </svg>
+                                        )}
+
+                                        <img
+                                            style={{
+                                                padding: "0.2em",
+                                                maxWidth: "50%",
+                                                height: "auto",
+                                            }}
+                                            className="centerImg card-img-top img-fluid rounded"
+                                            src={boy}
+                                            alt="productos"
+                                            onClick={() => goRutinas(item)}
+                                        />
+                                        <h1
+                                            style={{
+                                                marginTop: "0.2em",
+                                                fontSize: "1.4em",
+                                                textAlign: "center",
+                                                color: "black",
+                                            }}
+                                            className="card-title superTitulo"
+                                            onClick={() => goRutinas(item)}
+                                        >
+                                            {item.plan}
+                                        </h1>
+                                    </div>
                                 </div>
-                            </div>
-                        );
-                    })}
+                            );
+                        })}
+                    </div>
                 </div>
-            </div>
-            <div style={{ display: ventana == "Rutinas" ? "" : "none" }}>
-                <Rutinas
-                    seleccionarEjercicios={seleccionarEjercicios}
-                    setVentana={setVentana}
-                    rutinas={rutinas}
-                    abrirDialogoNuevaRutina={abrirDialogoNuevaRutina}
-                    abrirDialogoEditarRutina={abrirDialogoEditarRutina}
-                ></Rutinas>
-            </div>
-            <div style={{ display: ventana == "Ejercicios" ? "" : "none" }}>
-                <Ejercicios
-                    setVentana={setVentana}
-                    ejercicios={ejercicios}
-                    ventana={ventana}
-                    rutinas={rutinas}
+                <div style={{ display: ventana == "Rutinas" ? "" : "none" }}>
+                    <Rutinas
+                        seleccionarEjercicios={seleccionarEjercicios}
+                        setVentana={setVentana}
+                        rutinas={rutinas}
+                        abrirDialogoNuevaRutina={abrirDialogoNuevaRutina}
+                        abrirDialogoEditarRutina={abrirDialogoEditarRutina}
+                    ></Rutinas>
+                </div>
+                <div style={{ display: ventana == "Ejercicios" ? "" : "none" }}>
+                    <Ejercicios
+                        setVentana={setVentana}
+                        ejercicios={ejercicios}
+                        ventana={ventana}
+                        rutinas={rutinas}
+                        rutina={rutina}
+                        abrirDialogoNuevoEjercicio={abrirDialogoNuevoEjercicio}
+                        abrirDialogoEliminarEjercicio={
+                            abrirDialogoEliminarEjercicio
+                        }
+                        abrirDialogoEditarEjercicio={
+                            abrirDialogoEditarEjercicio
+                        }
+                    ></Ejercicios>
+                </div>
+                <div style={{ display: ventana == "Planes" ? "" : "none" }}>
+                    <BotonFlotante
+                        colorFondo="#79ad80"
+                        onClick={goNuevoPlan}
+                    ></BotonFlotante>
+                </div>
+                <button
+                    type="button"
+                    id="btnDialogoNuevoPlan"
+                    style={{ display: "none" }}
+                    data-toggle="modal"
+                    data-target="#dialogoNuevoPlan"
+                ></button>
+                <DialogoNuevoPlan
+                    plan={plan}
+                    cambioPlan={cambioPlan}
+                    abrirDialogoEliminar={abrirDialogoEliminarPlan}
+                    validarCamposPlan={validarCamposPlan}
+                ></DialogoNuevoPlan>
+                <button
+                    type="button"
+                    id="btnDialogoNuevaRutina"
+                    style={{ display: "none" }}
+                    data-toggle="modal"
+                    data-target="#dialogoNuevaRutina"
+                ></button>
+                <DialogoNuevaRutina
                     rutina={rutina}
-                    abrirDialogoNuevoEjercicio={abrirDialogoNuevoEjercicio}
-                    abrirDialogoEliminarEjercicio={
-                        abrirDialogoEliminarEjercicio
-                    }
-                    abrirDialogoEditarEjercicio={abrirDialogoEditarEjercicio}
-                ></Ejercicios>
-            </div>
-            <div style={{ display: ventana == "Planes" ? "" : "none" }}>
-                <BotonFlotante
-                    colorFondo="#79ad80"
-                    onClick={goNuevoPlan}
-                ></BotonFlotante>
-            </div>
-            <button
-                type="button"
-                id="btnDialogoNuevoPlan"
-                style={{ display: "none" }}
-                data-toggle="modal"
-                data-target="#dialogoNuevoPlan"
-            ></button>
-            <DialogoNuevoPlan
-                plan={plan}
-                cambioPlan={cambioPlan}
-                abrirDialogoEliminar={abrirDialogoEliminarPlan}
-                validarCamposPlan={validarCamposPlan}
-            ></DialogoNuevoPlan>
-            <button
-                type="button"
-                id="btnDialogoNuevaRutina"
-                style={{ display: "none" }}
-                data-toggle="modal"
-                data-target="#dialogoNuevaRutina"
-            ></button>
-            <DialogoNuevaRutina
-                rutina={rutina}
-                cambioRutina={cambioRutina}
-                abrirDialogoEliminarRutina={abrirDialogoEliminarRutina}
-                validarCamposRutina={validarCamposRutina}
-            ></DialogoNuevaRutina>
-            <button
-                type="button"
-                id="btnDialogoNuevoEjercicio"
-                style={{ display: "none" }}
-                data-toggle="modal"
-                data-target="#dialogoNuevoEjercicio"
-            ></button>
-            <DialogoNuevoEjercicio
-                ejercicio={ejercicio}
-                cambioEjercicio={cambioEjercicio}
-                validarCamposEjercicio={validarCamposEjercicio}
-                cambioDescansoEjercicio={cambioDescansoEjercicio}
-            ></DialogoNuevoEjercicio>
-            <DialogoLoading url={params.datos.myUrl}></DialogoLoading>
+                    cambioRutina={cambioRutina}
+                    abrirDialogoEliminarRutina={abrirDialogoEliminarRutina}
+                    validarCamposRutina={validarCamposRutina}
+                ></DialogoNuevaRutina>
+                <button
+                    type="button"
+                    id="btnDialogoNuevoEjercicio"
+                    style={{ display: "none" }}
+                    data-toggle="modal"
+                    data-target="#dialogoNuevoEjercicio"
+                ></button>
+                <DialogoNuevoEjercicio
+                    ejercicio={ejercicio}
+                    cambioEjercicio={cambioEjercicio}
+                    validarCamposEjercicio={validarCamposEjercicio}
+                    cambioDescansoEjercicio={cambioDescansoEjercicio}
+                ></DialogoNuevoEjercicio>
+                <DialogoLoading url={params.datos.myUrl}></DialogoLoading>
+            </AuthenticatedLayout>
         </>
     );
 }

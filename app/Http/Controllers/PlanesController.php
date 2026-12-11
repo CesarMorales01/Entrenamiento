@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Auth;
 use DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use stdClass;
 
@@ -11,10 +13,15 @@ class PlanesController extends Controller
 {
     public function index()
     {
-        $planes=$this->getPlanes();
-        $token = csrf_token();
-        $datos = $this->cargarDatosGenerales();
-        return Inertia::render('Welcome', compact('datos', 'planes', 'token'));
+        $user = Auth::user();
+        if ($user!=null) {
+            $planes = $this->getPlanes();
+            $token = csrf_token();
+            $datos = $this->cargarDatosGenerales();
+            return Inertia::render('Welcome', compact('datos', 'planes', 'token'));
+        } else {
+             return Inertia::render('Dashboard');
+        }
     }
 
     public function getPlanes()
@@ -32,7 +39,7 @@ class PlanesController extends Controller
     public function cargarDatosGenerales()
     {
         $datos = new stdClass();
-       // $datos->myUrl = "http://192.168.1.9:8000/";
+        // $datos->myUrl = "http://192.168.1.9:8000/";
         $datos->myUrl = "https://entrenamiento.tucasabonita.site/";
         return $datos;
     }
@@ -54,19 +61,19 @@ class PlanesController extends Controller
     public function show(string $id)
     {
         //Marcar como plan favorito
-        $getPlan=DB::table('planes')->where('id', '=', $id)->first();
-        $favorito=true;
-        if($getPlan!=null){
-            if($getPlan->favorito){
-                $favorito=false;
+        $getPlan = DB::table('planes')->where('id', '=', $id)->first();
+        $favorito = true;
+        if ($getPlan != null) {
+            if ($getPlan->favorito) {
+                $favorito = false;
             }
         }
         DB::table('planes')->where('id', '=', $id)->update([
-            'favorito'=>$favorito
+            'favorito' => $favorito
         ]);
-        $respuesta=new stdClass();
-        $respuesta->favorito=$favorito;
-        $respuesta->planes=$this->getPlanes();
+        $respuesta = new stdClass();
+        $respuesta->favorito = $favorito;
+        $respuesta->planes = $this->getPlanes();
         return response()->json($respuesta);
     }
 
@@ -88,16 +95,16 @@ class PlanesController extends Controller
 
     public function destroy(string $id)
     {
-        $validarExistenciaRutinas=DB::table('rutinas')->where('cod_plan', '=', $id)->first();
-        $respuesta=new stdClass();
-        $respuesta->planes=[];
-        $respuesta->check="";
-        if($validarExistenciaRutinas!=null){
-            $respuesta->check="¡Plan con rutinas!";
-        }else{
+        $validarExistenciaRutinas = DB::table('rutinas')->where('cod_plan', '=', $id)->first();
+        $respuesta = new stdClass();
+        $respuesta->planes = [];
+        $respuesta->check = "";
+        if ($validarExistenciaRutinas != null) {
+            $respuesta->check = "¡Plan con rutinas!";
+        } else {
             DB::table('planes')->where('id', '=', $id)->delete();
-            $respuesta->planes=$this->getPlanes();
-            $respuesta->check="¡Plan eliminado!";
+            $respuesta->planes = $this->getPlanes();
+            $respuesta->check = "¡Plan eliminado!";
         }
         return response()->json($respuesta);
     }
