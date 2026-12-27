@@ -54,7 +54,6 @@ export default function Welcome(params) {
         timerRef.current = setTimeout(() => {
             if (alertaActivaRef.current) return;
             alertaActivaRef.current = true;
-
             Swal.fire({
                 title: "Aviso de pantalla",
                 text: "La pantalla se va a apagar, presiona el botón para continuar.",
@@ -64,9 +63,8 @@ export default function Welcome(params) {
                 allowEscapeKey: false,
             }).then((result) => {
                 alertaActivaRef.current = false;
-
                 if (result.isConfirmed) {
-                    // Reinicia el conteo de 20 segundos al presionar el botón
+                    // Reinicia el conteo al presionar el botón
                     iniciarConteo();
                 }
             });
@@ -885,6 +883,8 @@ export default function Welcome(params) {
                         abrirDialogoEditarEjercicio={
                             abrirDialogoEditarEjercicio
                         }
+                          //Cuando se presiona pausa se reinicia el conteo de la alerta apagado de pantalla.
+                        reiniciarAlertApagadoPantalla={iniciarConteo}
                     ></Ejercicios>
                 </div>
                 <div style={{ display: ventana == "Planes" ? "" : "none" }}>

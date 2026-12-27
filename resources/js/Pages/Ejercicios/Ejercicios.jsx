@@ -253,6 +253,8 @@ function Ejercicios(params) {
                     totalReps={currentExercise.reps}
                     autoStart={shouldAutoStart}
                     descanso={descanso}
+                    //Cuando se presiona pausa se reinicia el conteo de la alerta apagado de pantalla.
+                    reiniciarAlertApagadoPantalla={params.reiniciarAlertApagadoPantalla}
                 />
             ) : (
                 <p>No hay ejercicios definidos o se ha producido un error.</p>

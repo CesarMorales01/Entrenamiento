@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import '../../../css/TemporizadorConAnillo.css';
 
-function TemporizadorConAnillo({ descanso, autoStart = false, totalReps, reps, initialTime, exerciseName, onTimerEnd }) {
+function TemporizadorConAnillo({ descanso, autoStart = false, totalReps, reps, initialTime, exerciseName, onTimerEnd, reiniciarAlertApagadoPantalla }) {
   const [segundosRestantes, setSegundosRestantes] = useState(initialTime);
   const [activo, setActivo] = useState(false);
   const circuloRef = useRef(null);
@@ -15,6 +15,9 @@ function TemporizadorConAnillo({ descanso, autoStart = false, totalReps, reps, i
 
   function toggle() {
     setActivo(!activo);
+    if (typeof reiniciarAlertApagadoPantalla === "function") {
+      reiniciarAlertApagadoPantalla();
+    }
   }
 
   // Sincroniza segundosRestantes con initialTime cada vez que initialTime cambia
